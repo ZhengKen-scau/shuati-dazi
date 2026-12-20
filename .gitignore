@@ -1,0 +1,16 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# local / system
+.DS_Store
+*.log
+.env
+.env.*
+*.local
+
+# WorkBuddy internal workspace files
+.workbuddy/
+.wbapp_*.genie
