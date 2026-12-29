@@ -34,8 +34,24 @@ import {
 import { BankBadge, ConfirmDialog, Ring, Skeleton, Spinner } from '../components/ui'
 import { Icon } from '../components/Icons'
 import { getCachedAvatar } from '../lib/profile'
+import {
+  HERO_PALETTES,
+  heroPaletteById,
+  loadHeroState,
+  resolveHeroPalette,
+  rollRandomPalette,
+  saveHeroPreference,
+  type AppearanceMode,
+  type HeroPalette,
+} from '../lib/heroTheme'
 
-export default function Home({ session, navigate, toast }: PageProps) {
+interface HomeProps extends PageProps {
+  appearance: AppearanceMode
+  onToggleEye: () => void
+}
+
+export default function Home({ session, navigate, toast, appearance, onToggleEye }: HomeProps) {
+  const eyeActive = appearance === 'eye'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [myBanks, setMyBanks] = useState<Bank[]>([])
@@ -53,6 +69,29 @@ export default function Home({ session, navigate, toast }: PageProps) {
   const [loungeLoading, setLoungeLoading] = useState(true)
   const [loungeToDelete, setLoungeToDelete] = useState<GlobalCommentRow | null>(null)
   const [deletingLounge, setDeletingLounge] = useState(false)
+  const [hero, setHero] = useState(() => loadHeroState())
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const heroPalette = resolveHeroPalette(hero, appearance)
+  const activeHero = heroPaletteById(heroPalette)
+
+  function chooseHeroDefault() {
+    saveHeroPreference('default')
+    setHero((prev) => ({ ...prev, pref: 'default' }))
+    setPaletteOpen(false)
+  }
+
+  function chooseHeroPalette(id: HeroPalette) {
+    saveHeroPreference(id)
+    setHero((prev) => ({ ...prev, pref: id }))
+    setPaletteOpen(false)
+  }
+
+  function chooseHeroRandom() {
+    const palette = rollRandomPalette(heroPalette)
+    saveHeroPreference('random')
+    setHero({ pref: 'random', random: palette })
+    setPaletteOpen(false)
+  }
 
   const load = useCallback(async () => {
     setError('')
@@ -218,6 +257,7 @@ export default function Home({ session, navigate, toast }: PageProps) {
   const topMine = myBanks.slice(0, 2)
   const topShared = sharedFromOthers.slice(0, 2)
   const nextBank = myBanks[0] || sharedFromOthers[0]
+  const heroHeadline = !loading && myBanks.length === 0 ? '上传文档，生成题库' : motivation
   const continueTarget = resume
     ? `/practice/${resume.bank_id}?mode=${resume.mode}${resume.qtype ? `&type=${resume.qtype}` : ''}&t=${Date.now()}`
     : nextBank
@@ -238,30 +278,60 @@ export default function Home({ session, navigate, toast }: PageProps) {
             </span>
             <span>刷题搭子</span>
           </div>
-          <button type="button" className="avatar-btn" onClick={() => navigate('/profile')} aria-label="我的">
-            {displayName(session.user).slice(0, 1)}
-          </button>
+          <div className="home-top-actions">
+            <button
+              type="button"
+              className={`icon-btn eye-toggle ${eyeActive ? 'active' : ''}`}
+              onClick={onToggleEye}
+              aria-label={eyeActive ? '关闭护眼模式' : '开启护眼模式'}
+              aria-pressed={eyeActive}
+              title={eyeActive ? '关闭护眼模式' : '护眼模式'}
+            >
+              <Icon name="eye" size={19} />
+            </button>
+            <button type="button" className="avatar-btn" onClick={() => navigate('/profile')} aria-label="我的">
+              {displayName(session.user).slice(0, 1)}
+            </button>
+          </div>
         </div>
 
         <div className="page-enter">
-          <section className="hero-card">
-            <div className="hero-glow" />
+          <section className="hero-card" data-hero={heroPalette}>
+            <div className="hero-glow" aria-hidden="true" />
+            <span className="hero-sheen" aria-hidden="true" />
             <div className="hero-top">
               <div>
                 <p className="hero-eyebrow">{greeting()}，{displayName(session.user)}</p>
-                <h1 className={`hero-title ${motivation.length > 9 ? 'long' : ''}`}>{motivation}</h1>
+                <h1 className={`hero-title ${heroHeadline.length > 9 ? 'long' : ''}`}>{heroHeadline}</h1>
                 <p className="hero-date">{dateText}</p>
               </div>
-              <Ring
-                value={Math.min(todayAnswered / dailyGoal, 1)}
-                size={96}
-                stroke={9}
-                color="#FFFFFF"
-                track="rgba(255,255,255,0.24)"
-              >
-                <span className="hero-ring-num">{todayAnswered}</span>
-                <span className="hero-ring-sub">今日题量</span>
-              </Ring>
+              <div className="hero-side">
+                <button
+                  type="button"
+                  className="hero-pref-btn"
+                  onClick={() => setPaletteOpen(true)}
+                  aria-label="主页卡片配色设置"
+                  title={`卡片配色 · ${
+                    hero.pref === 'default'
+                      ? `跟随外观（${activeHero.name}）`
+                      : hero.pref === 'random'
+                        ? '每次随机'
+                        : activeHero.name
+                  }`}
+                >
+                  <Icon name="settings" size={17} />
+                </button>
+                <Ring
+                  value={Math.min(todayAnswered / dailyGoal, 1)}
+                  size={96}
+                  stroke={9}
+                  color="#FFFFFF"
+                  track="rgba(255,255,255,0.24)"
+                >
+                  <span className="hero-ring-num">{todayAnswered}</span>
+                  <span className="hero-ring-sub">今日题量</span>
+                </Ring>
+              </div>
             </div>
 
             <div className="hero-stats">
@@ -614,6 +684,112 @@ export default function Home({ session, navigate, toast }: PageProps) {
           </section>
         </div>
       </div>
+
+      {paletteOpen ? (
+        <div className="modal-backdrop hero-sheet-backdrop" onClick={() => setPaletteOpen(false)}>
+          <div
+            className="hero-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hero-sheet-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="hero-sheet-head">
+              <div>
+                <h3 id="hero-sheet-title">主页卡片配色</h3>
+                <p>默认跟随外观自动配色，也可以固定一套或每次随机。</p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn subtle hero-sheet-close"
+                onClick={() => setPaletteOpen(false)}
+                aria-label="关闭"
+              >
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className={`hero-random-row ${hero.pref === 'default' ? 'active' : ''}`}
+              aria-pressed={hero.pref === 'default'}
+              onClick={chooseHeroDefault}
+            >
+              <span className="hero-random-icon">
+                <Icon name="sparkles" size={18} />
+              </span>
+              <span className="hero-random-main">
+                <strong>跟随外观</strong>
+                <small>浅色 星海蓝 · 深色 暮夜蓝 · 护眼 暖茶</small>
+              </span>
+              {hero.pref === 'default' ? (
+                <span className="hero-check">
+                  <Icon name="check" size={15} strokeWidth={2.4} />
+                </span>
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              className={`hero-random-row ${hero.pref === 'random' ? 'active' : ''}`}
+              aria-pressed={hero.pref === 'random'}
+              onClick={chooseHeroRandom}
+            >
+              <span className="hero-random-icon">
+                <Icon name="shuffle" size={18} />
+              </span>
+              <span className="hero-random-main">
+                <strong>每次随机</strong>
+                <small>每次打开主页，随机换一套配色</small>
+              </span>
+              {hero.pref === 'random' ? (
+                <span className="hero-check">
+                  <Icon name="check" size={15} strokeWidth={2.4} />
+                </span>
+              ) : null}
+            </button>
+
+            <div className="hero-sheet-sub">
+              <span>固定配色</span>
+              <em>
+                当前：
+                {hero.pref === 'default'
+                  ? `跟随外观 · ${activeHero.name}`
+                  : hero.pref === 'random'
+                    ? `随机 · ${activeHero.name}`
+                    : activeHero.name}
+              </em>
+            </div>
+
+            <div className="hero-choice-grid" role="radiogroup" aria-label="固定配色">
+              {HERO_PALETTES.map((p) => {
+                const selected = hero.pref === p.id
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={`hero-choice ${selected ? 'active' : ''}`}
+                    onClick={() => chooseHeroPalette(p.id)}
+                  >
+                    <span
+                      className="hero-choice-swatch"
+                      style={{ background: eyeActive ? p.eyeSwatch : p.swatch }}
+                    >
+                      {selected ? <Icon name="check" size={14} strokeWidth={2.6} /> : null}
+                    </span>
+                    <span className="hero-choice-name">
+                      <span>{p.name}</span>
+                      {p.eyeHint ? <small>护眼推荐</small> : null}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={!!loungeToDelete}

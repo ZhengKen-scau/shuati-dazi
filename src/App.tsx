@@ -18,7 +18,8 @@ import ProfileEdit from './pages/ProfileEdit'
 import Records from './pages/Records'
 import AdminLogins from './pages/AdminLogins'
 import Discussion from './pages/Discussion'
-import Materials from './pages/Materials'
+import GuestApp from './pages/GuestApp'
+import CourseLibrary from './pages/CourseLibrary'
 
 interface ToastItem {
   id: number
@@ -60,7 +61,7 @@ function parseRoute(): Route {
 function readTheme(): ThemePref {
   try {
     const t = localStorage.getItem('st_theme')
-    if (t === 'light' || t === 'dark' || t === 'system') return t
+    if (t === 'light' || t === 'dark' || t === 'system' || t === 'eye') return t
   } catch {
     /* ignore */
   }
@@ -70,10 +71,20 @@ function readTheme(): ThemePref {
 export default function App() {
   const [booting, setBooting] = useState(true)
   const [session, setSession] = useState<CloudSession | null>(null)
+  const [guest, setGuest] = useState(() => {
+    try {
+      return sessionStorage.getItem('st_guest') === '1'
+    } catch {
+      return false
+    }
+  })
   const [authError, setAuthError] = useState('')
   const [route, setRoute] = useState<Route>(() => parseRoute())
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [theme, setTheme] = useState<ThemePref>(() => readTheme())
+  const [systemDark, setSystemDark] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches,
+  )
   const [profileGate, setProfileGate] = useState<{ userId: string; status: 'needs' | 'ready' | 'error' } | null>(null)
   const [profileAttempt, setProfileAttempt] = useState(0)
   const toastId = useRef(0)
@@ -86,6 +97,26 @@ export default function App() {
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id))
     }, 2800)
+  }, [])
+
+  const enterGuest = useCallback(() => {
+    try {
+      sessionStorage.setItem('st_guest', '1')
+    } catch {
+      /* ignore */
+    }
+    setGuest(true)
+    if (location.hash !== '#/') location.hash = '#/'
+  }, [])
+
+  const leaveGuest = useCallback(() => {
+    try {
+      sessionStorage.removeItem('st_guest')
+    } catch {
+      /* ignore */
+    }
+    setGuest(false)
+    if (location.hash !== '#/') location.hash = '#/'
   }, [])
 
   const navigate = useCallback((path: string) => {
@@ -178,6 +209,34 @@ export default function App() {
   }, [session?.user.id, profileAttempt])
 
   // Theme
+  const changeTheme = useCallback((next: ThemePref) => {
+    setTheme((prev) => {
+      if (next === 'eye' && prev !== 'eye') {
+        try {
+          localStorage.setItem('st_theme_before_eye', prev)
+        } catch {
+          /* ignore */
+        }
+      }
+      return next
+    })
+  }, [])
+
+  const toggleEye = useCallback(() => {
+    if (theme === 'eye') {
+      let prev: ThemePref = 'system'
+      try {
+        const saved = localStorage.getItem('st_theme_before_eye')
+        if (saved === 'light' || saved === 'dark' || saved === 'system') prev = saved
+      } catch {
+        /* ignore */
+      }
+      changeTheme(prev)
+    } else {
+      changeTheme('eye')
+    }
+  }, [theme, changeTheme])
+
   useEffect(() => {
     const root = document.documentElement
     if (theme === 'system') root.removeAttribute('data-theme')
@@ -188,6 +247,17 @@ export default function App() {
       /* ignore */
     }
   }, [theme])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => setSystemDark(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  const appearance: 'light' | 'dark' | 'eye' =
+    theme === 'eye' ? 'eye' : theme === 'dark' || (theme === 'system' && systemDark) ? 'dark' : 'light'
 
   // Auth bootstrap + OAuth callback
   useEffect(() => {
@@ -213,6 +283,12 @@ export default function App() {
                 for (const k of ['code', 'state', 'provider']) clean.searchParams.delete(k)
                 history.replaceState(null, '', `${clean.pathname}${clean.search}${clean.hash}`)
                 if (!cancelled) {
+                  try {
+                    sessionStorage.removeItem('st_guest')
+                  } catch {
+                    /* ignore */
+                  }
+                  setGuest(false)
                   setSession(res.data)
                   setAuthError('')
                 }
@@ -225,7 +301,15 @@ export default function App() {
       }
       try {
         const res = await cloud.auth.getSession()
-        if (!cancelled && res?.data) setSession(res.data)
+        if (!cancelled && res?.data) {
+          try {
+            sessionStorage.removeItem('st_guest')
+          } catch {
+            /* ignore */
+          }
+          setGuest(false)
+          setSession(res.data)
+        }
       } catch {
         /* stay signed out */
       }
@@ -234,8 +318,17 @@ export default function App() {
     boot()
     const unsub = cloud.auth.onAuthStateChange((event, s) => {
       if (cancelled) return
-      if (event === 'SIGNED_OUT') setSession(null)
-      else if (s) setSession(s)
+      if (event === 'SIGNED_OUT') {
+        setSession(null)
+      } else if (s) {
+        try {
+          sessionStorage.removeItem('st_guest')
+        } catch {
+          /* ignore */
+        }
+        setGuest(false)
+        setSession(s)
+      }
     })
     return () => {
       cancelled = true
@@ -270,9 +363,39 @@ export default function App() {
   }
 
   if (!session) {
+    if (guest) {
+      return (
+        <>
+          <GuestApp
+            theme={theme}
+            onThemeChange={changeTheme}
+            onLogin={leaveGuest}
+            eyeActive={theme === 'eye'}
+            onToggleEye={toggleEye}
+          />
+          <div className="toast-layer">
+            {toasts.map((t) => (
+              <div key={t.id} className={`toast ${t.kind}`}>{t.text}</div>
+            ))}
+          </div>
+        </>
+      )
+    }
     return (
       <>
-        <Login onSignedIn={(s) => setSession(s)} initialError={authError} />
+        <Login
+          onSignedIn={(s) => {
+            try {
+              sessionStorage.removeItem('st_guest')
+            } catch {
+              /* ignore */
+            }
+            setGuest(false)
+            setSession(s)
+          }}
+          onGuest={enterGuest}
+          initialError={authError}
+        />
         <div className="toast-layer">
           {toasts.map((t) => (
             <div key={t.id} className={`toast ${t.kind}`}>{t.text}</div>
@@ -351,11 +474,12 @@ export default function App() {
   }
 
   let page: React.ReactNode = null
-  if (route.name === 'home') page = <Home session={session} navigate={navigate} toast={toast} />
+  if (route.name === 'home')
+    page = <Home session={session} navigate={navigate} toast={toast} appearance={appearance} onToggleEye={toggleEye} />
   else if (route.name === 'banks') page = <Banks session={session} navigate={navigate} toast={toast} initialFilter={route.filter} />
   else if (route.name === 'upload') page = <Upload query={route.query} session={session} navigate={navigate} toast={toast} />
   else if (route.name === 'bank') page = <BankDetail bankId={route.id} session={session} navigate={navigate} toast={toast} />
-  else if (route.name === 'materials') page = <Materials session={session} navigate={navigate} toast={toast} />
+  else if (route.name === 'materials') page = <CourseLibrary toast={toast} />
   else if (route.name === 'profile')
     page = (
       <Profile
@@ -363,7 +487,7 @@ export default function App() {
         navigate={navigate}
         toast={toast}
         theme={theme}
-        onThemeChange={setTheme}
+        onThemeChange={changeTheme}
         onProfileSaved={(p) => {
           setCachedProfile(p)
           setSession((prev) => (prev ? { ...prev, user: { ...prev.user, name: p.display_name } } : prev))
@@ -438,6 +562,16 @@ export default function App() {
               ))}
             </nav>
             <div className="topbar-right">
+              <button
+                type="button"
+                className={`icon-btn eye-toggle ${theme === 'eye' ? 'active' : ''}`}
+                onClick={toggleEye}
+                aria-label={theme === 'eye' ? '关闭护眼模式' : '开启护眼模式'}
+                aria-pressed={theme === 'eye'}
+                title={theme === 'eye' ? '关闭护眼模式' : '护眼模式'}
+              >
+                <Icon name="eye" size={19} />
+              </button>
               <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/upload')}>
                 <Icon name="plus" size={17} strokeWidth={2.2} />
                 新建题库

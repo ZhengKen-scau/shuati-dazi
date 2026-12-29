@@ -30,7 +30,14 @@ import { getCachedAvatar } from '../lib/profile'
 import { ConfirmDialog, IconBadge, Skeleton } from '../components/ui'
 import { Icon } from '../components/Icons'
 
-export type ThemePref = 'system' | 'light' | 'dark'
+export type ThemePref = 'system' | 'light' | 'dark' | 'eye'
+
+const THEME_HINTS: Record<ThemePref, string> = {
+  system: '跟随设备外观，自动切换浅色或深色。',
+  light: '明亮清爽的默认界面。',
+  dark: '夜间低亮度，减少屏幕刺眼。',
+  eye: '暖纸底色与柔和对比，降低蓝光刺激，适合长时间刷题。',
+}
 
 interface ProfileProps extends PageProps {
   theme: ThemePref
@@ -657,18 +664,21 @@ export default function Profile({ session, navigate, toast, theme, onThemeChange
                   ['system', '跟随系统'],
                   ['light', '浅色'],
                   ['dark', '深色'],
+                  ['eye', '护眼'],
                 ] as Array<[ThemePref, string]>
               ).map(([value, label]) => (
                 <button
                   type="button"
                   key={value}
                   className={`segmented-item ${theme === value ? 'active' : ''}`}
+                  aria-pressed={theme === value}
                   onClick={() => onThemeChange(value)}
                 >
                   {label}
                 </button>
               ))}
             </div>
+            <p className="pref-hint">{THEME_HINTS[theme]}</p>
           </div>
         </section>
 

@@ -9,6 +9,19 @@ const port = Number(process.env.PORT) || 3000
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.csv': 'text/csv; charset=utf-8',
+  '.zip': 'application/zip',
+  '.rar': 'application/vnd.rar',
+  '.7z': 'application/x-7z-compressed',
+  '.gif': 'image/gif',
+  '.md': 'text/markdown; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -28,6 +41,91 @@ const MIME = {
 }
 
 
+const materialsRoot = path.join(__dirname, 'materials')
+let materialManifest = {}
+try {
+  materialManifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'materials-manifest.json'), 'utf8'))
+} catch {
+  materialManifest = {}
+}
+
+const INLINE_PREVIEW = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'txt', 'md'])
+
+function serveMaterial(req, res, key, action) {
+  const item = materialManifest[key]
+  if (!item) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('Not found')
+    return
+  }
+  const filePath = path.resolve(materialsRoot, item.path)
+  if (!filePath.startsWith(materialsRoot + path.sep)) {
+    res.writeHead(403)
+    res.end('Forbidden')
+    return
+  }
+  let stat
+  try {
+    stat = fs.statSync(filePath)
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('Missing file')
+    return
+  }
+  if (!stat.isFile()) {
+    res.writeHead(404)
+    res.end('Not found')
+    return
+  }
+  const ext = item.ext || path.extname(filePath).slice(1).toLowerCase()
+  if (action === 'preview' && !INLINE_PREVIEW.has(ext)) {
+    res.writeHead(415, { 'Content-Type': 'text/plain; charset=utf-8' })
+    res.end('Preview not supported for this format')
+    return
+  }
+  const mime = MIME['.' + ext] || 'application/octet-stream'
+  const disposition = action === 'download' ? 'attachment' : 'inline'
+  const encodedName = encodeURIComponent(item.name || path.basename(filePath))
+  const headers = {
+    'Content-Type': mime,
+    'Content-Disposition': `${disposition}; filename*=UTF-8''${encodedName}`,
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'private, max-age=3600',
+    'X-Content-Type-Options': 'nosniff',
+  }
+  if (req.method === 'HEAD') {
+    res.writeHead(200, { ...headers, 'Content-Length': stat.size })
+    res.end()
+    return
+  }
+  const range = req.headers.range
+  if (range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range)
+    if (match) {
+      let start = match[1] ? Number(match[1]) : 0
+      let end = match[2] ? Number(match[2]) : stat.size - 1
+      if (!match[1] && match[2]) {
+        start = Math.max(0, stat.size - Number(match[2]))
+        end = stat.size - 1
+      }
+      if (Number.isFinite(start) && Number.isFinite(end) && start <= end && end < stat.size) {
+        res.writeHead(206, {
+          ...headers,
+          'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+          'Content-Length': end - start + 1,
+        })
+        fs.createReadStream(filePath, { start, end }).pipe(res)
+        return
+      }
+      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` })
+      res.end()
+      return
+    }
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': stat.size })
+  fs.createReadStream(filePath).pipe(res)
+}
+
 const server = http.createServer(async (req, res) => {
   let pathname = '/'
   try {
@@ -35,6 +133,12 @@ const server = http.createServer(async (req, res) => {
   } catch {
     res.writeHead(400)
     res.end('Bad request')
+    return
+  }
+
+  const fileMatch = /^\/files\/([0-9a-f]{64})\/(preview|download)$/.exec(pathname)
+  if (fileMatch && (req.method === 'GET' || req.method === 'HEAD')) {
+    serveMaterial(req, res, fileMatch[1], fileMatch[2])
     return
   }
 

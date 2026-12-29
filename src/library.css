@@ -1,0 +1,577 @@
+/* ============ 资料库（课程目录 / 培养方案） ============ */
+
+.lib-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lib-title-row > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lib-title-row .large-title {
+  white-space: nowrap;
+}
+
+.lib-title-row .large-sub {
+  margin-top: 4px;
+}
+
+.lib-view-toggle {
+  flex: none;
+  width: 176px;
+}
+
+.lib-toolbar {
+  margin: 16px 0 12px;
+}
+
+.lib-search {
+  width: 100%;
+}
+
+.lib-term-chips {
+  margin-bottom: 16px;
+}
+
+.lib-course-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.lib-course-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 16px;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lib-course-card:hover {
+  transform: translateY(-1px);
+}
+
+.lib-course-card:active {
+  transform: scale(0.985);
+}
+
+.lib-course-card:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.lib-course-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 11%, transparent);
+}
+
+.lib-course-card-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lib-course-card-main strong {
+  font-size: 16px;
+  font-weight: 690;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.lib-course-card-main small {
+  font-size: 12.5px;
+  color: var(--text-3);
+  line-height: 1.4;
+}
+
+.lib-course-card-main em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--blue);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lib-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 40px;
+  margin: 0 0 8px -6px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--blue);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lib-back:hover {
+  background: var(--fill);
+}
+
+.lib-course-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.lib-course-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  color: var(--blue);
+}
+
+.lib-course-head-text {
+  min-width: 0;
+}
+
+.lib-course-head h1 {
+  margin: 0;
+  font-size: clamp(23px, 5vw, 30px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.lib-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.lib-meta-chips span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+.lib-course-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.lib-folder-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.lib-folder-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.lib-folder-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: none;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lib-folder-tab span {
+  font-size: 11.5px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-folder-tab.active {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: var(--blue);
+}
+
+.lib-count-note {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.lib-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.lib-file-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 13px 14px;
+  border: none;
+  border-radius: 16px;
+  background: var(--bg-elev);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.14s ease;
+}
+
+.lib-file-row:active {
+  transform: scale(0.988);
+}
+
+.lib-file-row:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.lib-file-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.lib-file-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lib-file-main strong {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.lib-file-main small {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.4;
+}
+
+.lib-file-folder {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.lib-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-bottom: 8px;
+}
+
+.lib-plan-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 2px 8px;
+}
+
+.lib-plan-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 740;
+  letter-spacing: -0.02em;
+}
+
+.lib-plan-head span {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-plan-list {
+  padding: 6px 0;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.lib-plan-cols,
+.lib-plan-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 54px 16px;
+  align-items: center;
+  column-gap: 10px;
+  padding: 0 14px;
+}
+
+.lib-plan-cols {
+  padding-top: 4px;
+  padding-bottom: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+
+.lib-plan-cols span:nth-child(2),
+.lib-plan-cols span:nth-child(3) {
+  text-align: right;
+}
+
+.lib-plan-row {
+  width: 100%;
+  min-height: 48px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border: none;
+  border-top: 1px solid var(--separator);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  transition: background 0.14s ease;
+}
+
+.lib-plan-cols + .lib-plan-row {
+  border-top: none;
+}
+
+.lib-plan-row.clickable {
+  cursor: pointer;
+}
+
+.lib-plan-row.clickable:hover {
+  background: var(--fill);
+}
+
+.lib-plan-row.clickable:active {
+  background: var(--fill);
+}
+
+.lib-plan-name {
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.lib-plan-row.muted .lib-plan-name {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.lib-plan-credit {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lib-plan-row.muted .lib-plan-credit {
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.lib-plan-count {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lib-plan-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  color: var(--blue);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-plan-sep {
+  padding: 12px 14px 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+
+.lib-plan-sep + .lib-plan-row {
+  border-top: none;
+}
+
+.lib-detail-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lib-detail-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--orange) 10%, transparent);
+  color: var(--text-2);
+}
+
+.lib-detail-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--orange);
+}
+
+.lib-detail-note p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+@media (max-width: 640px) {
+  .lib-title-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .lib-title-row .large-title {
+    white-space: normal;
+  }
+
+  .lib-view-toggle {
+    width: 100%;
+  }
+
+  .lib-course-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .lib-course-card {
+    padding: 14px;
+  }
+
+  .lib-course-head {
+    align-items: flex-start;
+  }
+
+  .lib-file-folder {
+    display: none;
+  }
+
+  .lib-plan-head h2 {
+    font-size: 18px;
+  }
+
+  .lib-plan-cols,
+  .lib-plan-row {
+    grid-template-columns: minmax(0, 1fr) 34px 46px 16px;
+    column-gap: 6px;
+    padding-inline: 12px;
+  }
+
+  .lib-plan-cols {
+    font-size: 11px;
+  }
+
+  .lib-plan-name {
+    font-size: 14px;
+  }
+
+  .lib-plan-credit {
+    font-size: 12.5px;
+  }
+
+  .lib-plan-pill {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .lib-plan-sep {
+    padding-inline: 12px;
+  }
+
+  .lib-count-note {
+    display: none;
+  }
+}
+
+.lib-detail-actions {
+  align-items: center;
+  gap: 8px;
+}
+
+.lib-detail-actions .btn {
+  min-height: 44px;
+  padding-inline: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lib-detail-actions .btn-primary {
+  flex: 1 1 auto;
+}
+
+.lib-detail-actions .btn-ghost {
+  flex: none;
+  padding-inline: 10px;
+  color: var(--text-2);
+}

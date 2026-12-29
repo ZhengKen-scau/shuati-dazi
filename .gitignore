@@ -14,3 +14,7 @@ dist/
 # WorkBuddy internal workspace files
 .workbuddy/
 .wbapp_*.genie
+
+# 资料原件（体积较大，放在资料仓库）
+materials/
+.local/

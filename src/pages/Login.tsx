@@ -6,10 +6,11 @@ import { Icon } from '../components/Icons'
 
 interface LoginProps {
   onSignedIn: (session: CloudSession) => void
+  onGuest: () => void
   initialError?: string
 }
 
-export default function Login({ onSignedIn, initialError }: LoginProps) {
+export default function Login({ onSignedIn, onGuest, initialError }: LoginProps) {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -144,8 +145,19 @@ export default function Login({ onSignedIn, initialError }: LoginProps) {
         <div className="login-brand">
           <Logo size={78} />
           <h1>刷题搭子</h1>
-          <p>把往年题和题库文档，变成能反复刷的题库</p>
+          <p>上传 PDF / Word 文档，自动整理成能刷的题</p>
         </div>
+
+        <button type="button" className="login-guest-btn" onClick={onGuest}>
+          <span className="login-guest-icon"><Icon name="eye" size={19} /></span>
+          <span className="login-guest-main">
+            <strong>访客进入</strong>
+            <small>试刷 12 题，不用登录，记录不保存</small>
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </button>
+
+        <div className="login-divider login-or"><span>或登录 / 注册</span></div>
 
         <div className="login-card">
           <button type="button" className="login-wechat-btn" onClick={wechatLogin} disabled={busy}>
